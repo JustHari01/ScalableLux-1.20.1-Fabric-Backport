@@ -2,15 +2,18 @@
   "schemaVersion": 1,
   "id": "scalablelux",
   "version": "${version}",
-  "name": "ScalableLux",
-  "description": "Rewrites the light engine to fix lighting performance and lighting errors",
+  "name": "ScalableLux (Unofficial 1.20.1 Backport)",
+  "description": "Unofficial Fabric 1.20.1 backport of ScalableLux's Starlight-based lighting engine and configurable parallel light updates.",
   "authors": [
     "Spottedleaf",
     "ishland"
   ],
+  "contributors": [
+    "Hari (1.20.1 backport)"
+  ],
   "contact": {
-    "issues": "https://github.com/RelativityMC/ScalableLux/issues",
-    "sources": "https://github.com/RelativityMC/ScalableLux"
+    "issues": "https://github.com/JustHari01/ScalableLux-1.20.1-Fabric-Backport/issues",
+    "sources": "https://github.com/JustHari01/ScalableLux-1.20.1-Fabric-Backport"
   },
   "provides": [
     "starlight"
@@ -32,6 +35,8 @@
   "accessWidener" : "scalablelux.accesswidener",
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "minecraft": ">=${minecraft_version}"
+    "minecraft": "${minecraft_version}",
+    "java": ">=17",
+    "mixinextras": ">=0.3.5"
   }
 }

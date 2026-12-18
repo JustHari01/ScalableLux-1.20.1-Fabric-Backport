@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.7-SNAPSHOT'
+    id 'fabric-loom' version '1.7.4'
     id 'maven-publish'
     id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
@@ -7,6 +7,49 @@ plugins {
 configurations {
     shadowInclude
 }
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+def testParallelism = providers.gradleProperty('testParallelism').getOrElse('4')
+def testRunDir = "run-gametest-${testParallelism}"
+
+loom {
+    createRemapConfigurations(sourceSets.gametest)
+    mods {
+        scalablelux { sourceSet sourceSets.main }
+        scalablelux_gametest { sourceSet sourceSets.gametest }
+    }
+    runs {
+        gameTest {
+            server()
+            source sourceSets.gametest
+            runDir testRunDir
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.file('build/test-results/gametest-' + testParallelism + '.xml').absolutePath}"
+        }
+    }
+}
+
+tasks.register('prepareGameTestConfig') {
+    doLast {
+        def config = file("${testRunDir}/config/scalablelux.properties")
+        config.parentFile.mkdirs()
+        config.text = "parallelism=${testParallelism}\n"
+        file('build/test-results').mkdirs()
+    }
+}
+
+tasks.named('runGameTest') { dependsOn 'prepareGameTestConfig' }
 
 loom.runs.all {
     // https://github.com/SpongePowered/Mixin/wiki/Mixin-Java-System-Properties
@@ -48,6 +91,8 @@ dependencies {
         transitive false
     }
     implementation("com.ishland.flowsched:flowsched")
+    gametestImplementation sourceSets.main.output
+    modGametestImplementation 'net.fabricmc.fabric-api:fabric-gametest-api-v1:1.2.12+b3afc78b77'
 }
 
 processResources {
@@ -63,6 +108,7 @@ processResources {
 // see http://yodaconditions.net/blog/fix-for-java-file-encoding-problems-with-gradle.html
 tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
+    options.release = 17
 }
 
 loom {
@@ -81,8 +127,13 @@ java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 }
-jar {
-    from "LICENSE"
+tasks.withType(Jar).configureEach {
+    from('LICENSE')
+    from('FlowSched/LICENSE') {
+        into 'META-INF/licenses'
+        rename { 'FlowSched-MIT.txt' }
+    }
+    from('HARI-PORT-NOTICE.md') { into 'META-INF' }
 }
 
 shadowJar {

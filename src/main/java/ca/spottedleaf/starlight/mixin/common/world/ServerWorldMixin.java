@@ -7,7 +7,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.ChunkResult;
+import com.mojang.datafixers.util.Either;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -42,9 +42,9 @@ public abstract class ServerWorldMixin extends Level implements WorldGenLevel, E
             return null;
         }
 
-        final ChunkResult<LevelChunk> result = holder.getFullChunkFuture().getNow(null);
+        final Either<LevelChunk, ChunkHolder.ChunkLoadingFailure> result = holder.getFullChunkFuture().getNow(null);
 
-        return result == null ? null : result.orElse(null);
+        return result == null ? null : result.left().orElse(null);
     }
 
     @Override
@@ -52,6 +52,6 @@ public abstract class ServerWorldMixin extends Level implements WorldGenLevel, E
         final ChunkMap storage = this.chunkSource.chunkMap;
         final ChunkHolder holder = storage.getVisibleChunkIfPresent(CoordinateUtils.getChunkKey(chunkX, chunkZ));
 
-        return holder == null ? null : holder.getLatestChunk();
+        return holder == null ? null : holder.getLastAvailable();
     }
 }
